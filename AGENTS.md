@@ -8,7 +8,8 @@ install below directly.
 
 A skill folder `ui-ux-dynamic-learning/` containing:
 - `SKILL.md` — the skill definition + the gather-and-learn pipeline.
-- `scripts/fetch-refs.sh` — gallery-dl download + ffmpeg slice + shuffled sample.
+- `scripts/fetch-refs.sh` — Behance/Pinterest: gallery-dl download + ffmpeg slice + shuffle.
+- `scripts/slice-dir.sh` — slice a folder of curl'd images (Dribbble) + shuffle.
 
 ## Where
 
@@ -21,7 +22,7 @@ Project-local: `<project>/.claude/skills/ui-ux-dynamic-learning/`
 DEST=~/.claude/skills/ui-ux-dynamic-learning        # or ./.claude/skills/ui-ux-dynamic-learning
 mkdir -p "$DEST/scripts"
 cp SKILL.md "$DEST/SKILL.md"
-cp scripts/fetch-refs.sh "$DEST/scripts/fetch-refs.sh"
+cp scripts/*.sh "$DEST/scripts/"
 ls "$DEST" "$DEST/scripts"
 ```
 
@@ -34,7 +35,7 @@ the user before overwriting.
 git clone https://github.com/arielfikru/ui-ux-dynamic-learning /tmp/ui-ux-dynamic-learning && \
 mkdir -p ~/.claude/skills/ui-ux-dynamic-learning/scripts && \
 cp /tmp/ui-ux-dynamic-learning/SKILL.md ~/.claude/skills/ui-ux-dynamic-learning/ && \
-cp /tmp/ui-ux-dynamic-learning/scripts/fetch-refs.sh ~/.claude/skills/ui-ux-dynamic-learning/scripts/ && \
+cp /tmp/ui-ux-dynamic-learning/scripts/*.sh ~/.claude/skills/ui-ux-dynamic-learning/scripts/ && \
 echo "installed -> ~/.claude/skills/ui-ux-dynamic-learning"
 ```
 

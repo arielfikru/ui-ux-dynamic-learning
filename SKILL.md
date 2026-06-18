@@ -4,8 +4,8 @@ description: >-
   When asked to design or build a UI/UX (an app screen, dashboard, landing page,
   onboarding flow, component layout, etc.) and the user gives NO reference,
   mockup, or "use my style" instruction, do NOT design from imagination alone —
-  first pull REAL references from the web (Behance, Dribbble) for the relevant
-  product type, study actual UI screens, then design informed by them. Use this
+  first pull REAL references from the web (Behance, Dribbble, Pinterest) for the
+  relevant product type, study actual UI screens, then design informed by them. Use this
   whenever a UI/UX build/redesign request lacks any provided visual reference.
   It searches, downloads (gallery-dl), slices long case-study boards into pieces,
   randomly samples them, READS the screens — and crucially SKIPS presentation /
@@ -49,10 +49,24 @@ Only proceed to the pipeline below when the UI is genuinely new (from 0).
 
 ## Prerequisites
 
-- Browser via the **Playwright MCP** (navigate/evaluate) for searching.
-- **gallery-dl** (`brew install gallery-dl` / `pipx install gallery-dl`) to download.
-- **ffmpeg** (with ffprobe) + **python3** for slicing + random sampling.
-- Bundled helper: `scripts/fetch-refs.sh` (download + slice + shuffled sample).
+- Browser via the **Playwright MCP** (navigate/evaluate) for searching + Dribbble.
+- **gallery-dl** (`brew install gallery-dl` / `pipx install gallery-dl`) — downloads
+  **Behance** and **Pinterest** (it has NO Dribbble extractor).
+- **ffmpeg** (with ffprobe) + **python3** + **curl** for download/slice/sample.
+- Bundled helpers: `scripts/fetch-refs.sh` (gallery-dl download + slice + shuffle)
+  and `scripts/slice-dir.sh` (slice a folder of already-downloaded images — used
+  for Dribbble, which is fetched via Playwright + curl).
+
+## Sources
+
+| Source | Best for | Download path | Shape |
+| --- | --- | --- | --- |
+| **Behance** | full case studies, many screens | gallery-dl (project URL) | one VERY tall board → slice |
+| **Dribbble** | polished single screens | Playwright collect img URLs → curl | one shot = one screen |
+| **Pinterest** | broad mood/variety | gallery-dl (search/board URL) | single pins; noisy → filter hard |
+
+Use 2 sources when you can (e.g. Behance for depth + Dribbble for polish). Pinterest
+is highest-noise (lots of non-UI illustration/mood boards) — filter aggressively.
 
 ## Pipeline
 
@@ -60,41 +74,70 @@ Only proceed to the pipeline below when the UI is genuinely new (from 0).
    "anime streaming app", "crypto wallet dashboard", "B2B analytics dashboard",
    "food delivery app", "fintech onboarding". Add "app" / "dashboard" / "web".
 
-2. **Search Behance via Playwright MCP** (Dribbble as alt):
+2. **Collect candidates — pick the source(s), then NEVER just the top results.**
+   First hits are SEO/popularity biased and repetitive; shuffle and take varied ones.
+
+   **Behance** (via Playwright MCP):
    ```
    browser_navigate  https://www.behance.net/search/projects?search=<query>
    browser_evaluate  () => [...document.querySelectorAll('a[href*="/gallery/"]')]
                        .map(a => a.href.match(/\/gallery\/\d+\/[^/?#]+/)?.[0])
                        .filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,12)
    ```
-   Collect ~10-12 project URLs (prefix `https://www.behance.net`).
+   → ~12 project URLs (prefix `https://www.behance.net`). Randomly pick **2-3**.
 
-3. **Pick projects — NEVER just the top results.** The first hits are SEO/popularity
-   biased and repetitive. Randomly choose **2-3** projects from across the list
-   (e.g. shuffle and take 3, or hand-pick varied styles). Avoid index 0 by default.
-
-4. **Download + slice + shuffle** with the helper:
-   ```bash
-   bash scripts/fetch-refs.sh /tmp/uiref <url1> <url2> <url3>
+   **Dribbble** (no gallery-dl extractor — Playwright + curl):
    ```
-   It gallery-dl's each project, slices the (often very tall) boards into ~700px-wide
-   bands, and writes a **shuffled** list of all piece paths to `/tmp/uiref/queue.txt`.
+   browser_navigate  https://dribbble.com/search/shots/popular?q=<query>
+   browser_evaluate  () => [...document.querySelectorAll('img')]
+                       .map(i => (i.currentSrc||i.src))
+                       .filter(s => /cdn\.dribbble\.com\/.*\/(screenshots|userupload)/.test(s))
+                       .filter((v,i,a)=>a.indexOf(v)===i).slice(0,15)
+   ```
+   → shot image URLs. Download a random ~8 with curl into a dir:
+   ```bash
+   mkdir -p /tmp/uiref/dribbble
+   curl -sL -o /tmp/uiref/dribbble/shot01.jpg "<url1>"   # ...repeat for chosen URLs
+   ```
 
-5. **Read down the shuffled queue, filtering as you go.** For each piece, judge:
+   **Pinterest** (gallery-dl search/board URL directly — no Playwright needed):
+   ```bash
+   # search; or a specific board URL works too
+   gallery-dl -D /tmp/uiref/dl/pinterest --range 1-12 \
+     "https://www.pinterest.com/search/pins/?q=<query>%20app%20ui"
+   ```
+   (If Pinterest blocks anonymous access, add `--cookies-from-browser chrome`.)
+
+3. **Download + slice + shuffle:**
+   - **Behance / Pinterest** (gallery-dl):
+     ```bash
+     bash scripts/fetch-refs.sh /tmp/uiref <behance-url> <behance-url> \
+       "https://www.pinterest.com/search/pins/?q=<query>%20ui"
+     ```
+   - **Dribbble** (already curl'd into a folder):
+     ```bash
+     bash scripts/slice-dir.sh /tmp/uiref/dribbble /tmp/uiref
+     ```
+   Both write/append a **shuffled** list of piece paths to `/tmp/uiref/queue.txt`.
+   Behance boards get sliced into ~700px bands; Dribbble/Pinterest single images stay
+   whole (one screen each).
+
+4. **Read down the shuffled queue, filtering as you go.** For each piece, judge:
    **is this an actual UI screen, or a presentation slide?** (rubric below.)
    - Real UI screen → study it, count it.
    - Presentation/explanation slide → **DISCARD, do not count**, read the next piece.
    Keep going until you have **~6-8 real UI screens** studied (across the projects).
 
-6. **Synthesize concrete patterns** and state which projects informed them:
+5. **Synthesize concrete patterns** and state which projects informed them:
    layout & grid, navigation pattern (bottom tabs / sidebar / top), color system
    (light vs dark, accent), key components (cards, carousels, chips, CTAs), spacing,
    typography, and any domain motifs. THEN design, adapting — never copying 1:1.
 
 ## What counts as a UI screen vs a slide (the filter)
 
-Behance boards interleave real mockups with presentation graphics. **Only real
-screens count.**
+Behance boards interleave real mockups with presentation graphics; Dribbble/Pinterest
+return plenty of branding, logos, illustrations, and mood boards. **Only real
+screens count** — on Pinterest especially, expect to discard most pins.
 
 **COUNT (real UI):** phone/desktop mockups showing actual app screens; home/feed,
 detail, player, login/signup, onboarding cards, dashboards, settings, checkout —
@@ -108,6 +151,8 @@ the interface itself (even in a device frame or wireframe).
 - Layout-structure / spacing / grid annotation slides
 - Mood boards, plain-text paragraphs, section dividers ("01 Introduction"), conclusions
 - Pure decoration / illustration with no interface
+- (Dribbble/Pinterest) standalone logos, branding boards, icon sets, posters,
+  3D renders, photos, infographics — no actual app interface
 
 If a piece is half-screen/half-text, count it only if a usable screen is clearly visible.
 

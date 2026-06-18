@@ -21,8 +21,16 @@ OUT="${1:?usage: fetch-refs.sh <outdir> <url> [url...]}"; shift
 DL="$OUT/dl"; PIECES="$OUT/pieces"
 rm -rf "$DL" "$PIECES"; mkdir -p "$DL" "$PIECES"
 
+i=0
 for u in "$@"; do
-  id=$(echo "$u" | sed -E 's#.*/gallery/([0-9]+)/.*#\1#'); [ -n "$id" ] || id=$(echo "$u" | md5 2>/dev/null || echo rand)
+  i=$((i+1))
+  if echo "$u" | grep -q '/gallery/[0-9]'; then
+    id="be$(echo "$u" | sed -E 's#.*/gallery/([0-9]+)/.*#\1#')"
+  elif echo "$u" | grep -qi 'pinterest'; then
+    id="pin$i"
+  else
+    id="src$i"
+  fi
   echo "downloading $id ..."
   gallery-dl -D "$DL/$id" --range 1-3 "$u" >/dev/null 2>&1 || echo "  (gallery-dl failed for $u)"
 done
