@@ -74,8 +74,16 @@ is highest-noise (lots of non-UI illustration/mood boards) — filter aggressive
    "anime streaming app", "crypto wallet dashboard", "B2B analytics dashboard",
    "food delivery app", "fintech onboarding". Add "app" / "dashboard" / "web".
 
-2. **Collect candidates — pick the source(s), then NEVER just the top results.**
-   First hits are SEO/popularity biased and repetitive; shuffle and take varied ones.
+2. **Collect candidates, then SELECT — random + curated, max 5 total.**
+   First hits are SEO/popularity biased and repetitive. Build the project set from
+   TWO pools, deduped, capped at **5 projects**:
+   - **~2 random** picks from across the result list (diversity, anti-top-bias —
+     don't default to index 0).
+   - **up to 3 agent-curated** picks: scan the result titles/thumbnails (use a
+     `browser_snapshot` or `browser_take_screenshot` of the grid) and deliberately
+     choose the ones most relevant to the brief and most likely to be real app UI
+     (right product type, polished screens — not branding/illustration projects).
+   Result: 2–5 projects = some random for breadth + your best curated bets.
 
    **Behance** (via Playwright MCP):
    ```
@@ -84,7 +92,8 @@ is highest-noise (lots of non-UI illustration/mood boards) — filter aggressive
                        .map(a => a.href.match(/\/gallery\/\d+\/[^/?#]+/)?.[0])
                        .filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,12)
    ```
-   → ~12 project URLs (prefix `https://www.behance.net`). Randomly pick **2-3**.
+   → ~12 project URLs (prefix `https://www.behance.net`). Apply the selection
+   rule above (random + curated, ≤5).
 
    **Dribbble** (no gallery-dl extractor — Playwright + curl):
    ```
@@ -159,6 +168,8 @@ If a piece is half-screen/half-text, count it only if a usable screen is clearly
 ## Randomization rules
 
 - Don't always read the top of the search, the first project, or the first slice.
+- Project set = ~2 random + up to 3 curated, ≤5 total (see step 2). Curated picks
+  are your judgment; random picks guard against tunnel vision — keep both.
 - Use the shuffled `queue.txt`; pull from the top of the SHUFFLE, not the board order.
 - Across a session, vary projects so you don't keep re-studying the same one.
 

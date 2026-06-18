@@ -10,6 +10,8 @@ Two guardrails baked in:
 - **Only greenfield.** If the project already has an existing UI (design system,
   component library, theme tokens, established screens), the agent **follows and
   extends that** instead of fetching references.
+- **Random + curated projects.** The set is ~2 random picks (anti-top-bias) plus
+  up to 3 the agent curates after scanning the results — max 5 total.
 - **Skip presentation slides.** Behance case-study boards interleave real mockups
   with non-UI graphics (covers, color-palette specs, typography specs, user-flow
   diagrams, text blurbs). Those are **discarded, not counted** — the agent reads
